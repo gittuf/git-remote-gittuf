@@ -59,6 +59,20 @@ func FuzzSplitOutput(f *testing.F) {
 	})
 }
 
+func FuzzParseRefAdvertisement(f *testing.F) {
+	f.Add([]byte("0000"))
+	f.Add([]byte("0001"))
+	f.Add([]byte("0002"))
+	f.Add([]byte("0004"))
+	f.Add([]byte("00"))
+	f.Add([]byte("0010unexpected\n"))
+	f.Add([]byte("004d0000000000000000000000000000000000000000 refs/gittuf/reference-state-log\n"))
+
+	f.Fuzz(func(_ *testing.T, data []byte) {
+		_, _, _ = parseRefAdvertisement(data)
+	})
+}
+
 func FuzzSplitPacket(f *testing.F) {
 	f.Add([]byte(""), false)
 	f.Add([]byte("0000"), false)

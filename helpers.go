@@ -136,6 +136,33 @@ func packetEncode(str string) []byte {
 	return []byte(fmt.Sprintf("%04x%s", 4+len(str), str))
 }
 
+// parseRefAdvertisement reads the ref and its tip out of pkt, a packet from an
+// ls-refs response with its four byte length prefix still attached. ok is false
+// when pkt doesn't carry an "<oid> <ref>" advertisement, which covers the
+// flush, delimiter and end of read packets: splitPacket hands those back as
+// tokens of their own and they have no payload.
+func parseRefAdvertisement(pkt []byte) (ref, tip string, ok bool) {
+	if len(pkt) < 4 {
+		return "", "", false
+	}
+
+	refAd := strings.TrimSpace(string(pkt[4:]))
+
+	// If the gittuf ref is the very first, then there will be additional
+	// information in the output after a null byte. However, this is unlikely as
+	// HEAD is typically the first.
+	if i := strings.IndexByte(refAd, '\x00'); i > 0 {
+		refAd = refAd[:i] // drop everything from null byte onwards
+	}
+
+	refAdSplit := strings.Split(refAd, " ")
+	if len(refAdSplit) < 2 {
+		return "", "", false
+	}
+
+	return refAdSplit[1], refAdSplit[0], true
+}
+
 func getGittufWantsAndHaves(repo *gittuf.Repository, remoteTips map[string]string) (map[string]string, []string, error) {
 	wants := map[string]string{}
 	currentTips := set.NewSet[string]()

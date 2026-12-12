@@ -244,20 +244,8 @@ func handleSSH(ctx context.Context, repo *gittuf.Repository, remoteName, url str
 				// So when we see the flushPkt, we'll also write the
 				// endOfReadPkt ourselves
 				if !bytes.Equal(output, flushPkt) {
-					refAd := string(output)
-					refAd = refAd[4:] // remove pkt length prefix
-					refAd = strings.TrimSpace(refAd)
-
-					// If the gittuf ref is the very first, then there will be
-					// additional information in the output after a null byte.
-					// However, this is unlikely as HEAD is typically the first.
-					if i := strings.IndexByte(refAd, '\x00'); i > 0 {
-						refAd = refAd[:i] // drop everything from null byte onwards
-					}
-
-					refAdSplit := strings.Split(refAd, " ")
-					if len(refAdSplit) >= 2 && strings.HasPrefix(refAdSplit[1], gittufRefPrefix) {
-						gittufRefsTips[refAdSplit[1]] = refAdSplit[0]
+					if ref, tip, ok := parseRefAdvertisement(output); ok && strings.HasPrefix(ref, gittufRefPrefix) {
+						gittufRefsTips[ref] = tip
 					}
 				}
 
