@@ -6,6 +6,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/gittuf/git-remote-gittuf/internal/common/set"
 	"github.com/gittuf/gittuf/experimental/gittuf"
+	"github.com/gittuf/gittuf/pkg/gitinterface"
 	"github.com/gittuf/gittuf/pkg/gitstore"
 )
 
@@ -142,6 +144,10 @@ func getGittufWantsAndHaves(repo *gittuf.Repository, remoteTips map[string]strin
 	for remoteRef, tip := range remoteTips {
 		currentTip, err := repo.GetGitRepository().GetReference(remoteRef)
 		if err != nil {
+			if errors.Is(err, gitinterface.ErrReferenceNotFound) {
+				wants[remoteRef] = tip
+				continue
+			}
 			return nil, nil, err
 		}
 
